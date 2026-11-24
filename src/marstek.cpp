@@ -7,6 +7,7 @@
  */
 
 #include "marstek.h"
+#include "config.h"
 #include <HardwareSerial.h>
 
 // ============================================================================
@@ -41,7 +42,10 @@ Marstek::Marstek()
       _consecutiveErrors(0),
       _offline(false),
       _healthy(false),
-      _initialized(false) {
+      _initialized(false),
+      _lastCommandMs(0),
+      _commandTimeoutMs(COMMAND_TIMEOUT_MS),
+      _watchdogTrips(0) {
     Serial.println("[MARSTEK] Marstek constructor called");
 }
 
@@ -73,6 +77,7 @@ bool Marstek::update() {
     }
 
     unsigned long now = millis();
+    _checkWatchdog(now);
     unsigned long interval = _offline ? OFFLINE_RETRY_MS : _telemetryIntervalMs;
     if (_lastTelemetryMs == 0 || now - _lastTelemetryMs >= interval) {
         _lastTelemetryMs = now;
@@ -317,6 +322,7 @@ bool Marstek::setChargePower(uint16_t watts) {
     if (!_writeRegister(REG_CHARGE_POWER, watts)) return false;
     if (!_writeRegister(REG_FORCE_MODE, FORCE_CHARGE)) return false;
     _controlMode = MarstekControlMode::Charging;
+    _lastCommandMs = millis();
     _markOnline();
     Serial.println("[MARSTEK] Charge active");
     return true;
@@ -333,6 +339,7 @@ bool Marstek::setDischargePower(uint16_t watts) {
     if (!_writeRegister(REG_DISCHARGE_POWER, watts)) return false;
     if (!_writeRegister(REG_FORCE_MODE, FORCE_DISCHARGE)) return false;
     _controlMode = MarstekControlMode::Discharging;
+    _lastCommandMs = millis();
     _markOnline();
     Serial.println("[MARSTEK] Discharge active");
     return true;
@@ -432,6 +439,8 @@ void Marstek::_pollTelemetry() {
         ok = false;
     }
 
+    _syncControlMode();
+
     if (ok) {
         _telemetry.lastUpdateMs = millis();
         _telemetry.valid = true;
@@ -445,6 +454,56 @@ void Marstek::_pollTelemetry() {
         }
     }
     _healthy = ok;
+}
+
+void Marstek::_checkWatchdog(unsigned long now) {
+    if (_controlMode == MarstekControlMode::Idle || _commandTimeoutMs == 0) {
+        return;
+    }
+    if (now - _lastCommandMs <= _commandTimeoutMs) {
+        return;
+    }
+    Serial.printf("[MARSTEK] No command for %lu ms, watchdog stop\n",
+                  now - _lastCommandMs);
+    _watchdogTrips++;
+    stopControl();
+}
+
+// Best-effort readback of the control registers (42000/42010). If the
+// battery is still in a forcible mode the firmware did not command this
+// boot (e.g. after an ESP32 reboot), adopt it so the command watchdog
+// stops it unless a fresh command arrives. Readback never renews the
+// lease itself, and a failed read never affects telemetry health.
+void Marstek::_syncControlMode() {
+    uint8_t rCtrl = _node.readHoldingRegisters(REG_RS485_CONTROL, 1);
+    uint16_t ctrlReg = (rCtrl == _node.ku8MBSuccess) ? _node.getResponseBuffer(0)
+                                                     : 0xFFFF;
+    uint8_t rForce = _node.readHoldingRegisters(REG_FORCE_MODE, 1);
+    uint16_t forceReg = (rForce == _node.ku8MBSuccess) ? _node.getResponseBuffer(0)
+                                                       : 0xFFFF;
+    if (ctrlReg == 0xFFFF || forceReg == 0xFFFF) {
+        return;
+    }
+
+    MarstekControlMode reported = MarstekControlMode::Idle;
+    if (ctrlReg == CTRL_MODE_ENABLE) {
+        if (forceReg == FORCE_CHARGE) {
+            reported = MarstekControlMode::Charging;
+        } else if (forceReg == FORCE_DISCHARGE) {
+            reported = MarstekControlMode::Discharging;
+        }
+    }
+
+    if (reported != _controlMode) {
+        Serial.printf("[MARSTEK] Control mode readback %u -> adopted\n",
+                      (unsigned)reported);
+        _controlMode = reported;
+        if (reported != MarstekControlMode::Idle && _lastCommandMs == 0) {
+            // Adopted an active mode: allow one full watchdog window for a
+            // (re-)command before stopping it.
+            _lastCommandMs = millis();
+        }
+    }
 }
 
 bool Marstek::_probe() {

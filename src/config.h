@@ -36,3 +36,12 @@
 #ifndef MQTT_ROOT_TOPIC
 #define MQTT_ROOT_TOPIC "marstek"
 #endif
+
+// Command watchdog: an active charge/discharge setpoint must be renewed by
+// a command within this window or the gateway stops the battery. This is
+// the fail-safe for a lost network/broker/dispatcher. The dispatcher
+// re-sends setpoints on its own refresh interval, which must stay well
+// below this value. Note: manual web/serial charge also auto-stops.
+#ifndef COMMAND_TIMEOUT_MS
+#define COMMAND_TIMEOUT_MS 30000
+#endif

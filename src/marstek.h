@@ -135,6 +135,13 @@ public:
      */
     bool stopControl();
 
+    /**
+     * Command watchdog timeout: while charging/discharging, a command
+     * must arrive within this window or control is stopped. 0 disables.
+     */
+    void setCommandTimeout(unsigned long timeoutMs) { _commandTimeoutMs = timeoutMs; }
+    uint32_t getWatchdogTrips() const { return _watchdogTrips; }
+
     const MarstekTelemetry& getTelemetry() const { return _telemetry; }
     MarstekControlMode getControlMode() const { return _controlMode; }
     String getControlModeString() const;
@@ -172,7 +179,12 @@ private:
     bool _offline;
     bool _healthy;
     bool _initialized;
+    unsigned long _lastCommandMs;   // millis() of last accepted charge/discharge command
+    unsigned long _commandTimeoutMs;
+    uint32_t _watchdogTrips;
 
+    void _checkWatchdog(unsigned long now);
+    void _syncControlMode();
     void _pollTelemetry();
     bool _probe();
     void _markOnline();

@@ -13,8 +13,10 @@ and `enclosure/` directories.
 - `specs/Modbus Table - Modbus Datasheet.csv` — Modbus register map
 - `specs/Duravolt-Plug-in-Battery-Modbus.pdf` — protocol reference
 - `specs/2._Definition_of_Product_RS-485_Interface.pdf` — product interface spec
-- `specs/dispatcher-requirements.md` — requirements for the planned
-  multi-battery MQTT dispatcher (Docker service controlling 3 gateways)
+- Dispatcher docs moved to the `grid-power-router` repo
+  (`~/Projects/grid-power-router/docs/requirements.md` — multi-battery
+  MQTT dispatcher controlling 3 gateways; §5 lists the firmware work
+  needed here — all done, incl. the command watchdog)
 - `specs/requirements.md`, `specs/design.md`, `specs/tasks.md` — (empty placeholders)
 
 ## Source Code
@@ -25,7 +27,11 @@ All firmware source files are in `src/`:
   connection management, wiring of the managers
 - `marstek.cpp` / `marstek.h` — `Marstek` class: ModbusMaster wrapper over RS485,
   keeps a `MarstekTelemetry` snapshot updated, accepts commands
-  (`charge=<W>`, `discharge=<W>`, `stop`)
+  (`charge=<W>`, `discharge=<W>`, `stop`). Command watchdog: an active
+  setpoint expires after `COMMAND_TIMEOUT_MS` (default 30 s) unless renewed,
+  then `stopControl()` runs — manual web/serial commands expire too.
+  Telemetry polls read back regs 42000/42010 to adopt a battery-side force
+  mode left over from before a reboot.
 - `ledmanager.cpp` / `ledmanager.h` — `LEDManager`: two active-low LEDs as
   boot/status indicator: red blinks during boot (~1 s), red solid while
   connecting (DHCP/link), green fast-blinks while MQTT connects, green solid

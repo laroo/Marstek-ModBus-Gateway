@@ -263,6 +263,8 @@ bool MQTTManager::publishStatus() {
         _publishBattery("software_version", buf);
         snprintf(buf, sizeof(buf), "%u", t.firmwareVersion);
         _publishBattery("firmware_version", buf);
+        snprintf(buf, sizeof(buf), "%lu", (unsigned long)_marstek->getWatchdogTrips());
+        _publishBattery("watchdog_trips", buf);
     } else {
         // No battery identified yet; gateway heartbeat is enough
         statePublished = true;
