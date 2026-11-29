@@ -5,12 +5,13 @@
  * LEDs are wired active-low (anode to VCC via resistor, cathode to GPIO).
  *
  * The LEDs show boot progress and runtime state:
- *   - Phase::Boot           red blinks (1 s period) until network init starts
+ *   - Phase::Boot           red fast-blinks (200 ms period) during boot
  *   - Phase::NetConnecting  red solid while DHCP / link comes up
  *   - Phase::MqttConnecting green blinks fast (200 ms period) until MQTT connects
  *   - Phase::Online         green solid; blipGreen() dips it on each publish
- * A Modbus/network error turns the red LED on in the MqttConnecting and
- * Online phases via setError().
+ * setError() blinks the red LED (500 ms period) in the MqttConnecting and
+ * Online phases (Modbus error); a lost network falls back to
+ * NetConnecting's solid red.
  */
 
 #ifndef LEDManager_h
@@ -68,7 +69,7 @@ public:
     void blipGreen(uint16_t ms = 75);
 
     /**
-     * Error indicator: solid red while active
+     * Error indicator: red blinks (500 ms period) while active
      * @param active true while the error condition is present
      */
     void setError(bool active);

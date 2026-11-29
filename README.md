@@ -91,6 +91,21 @@ The firmware is built on the Arduino framework using PlatformIO and implements a
 - **ModBus**: RS485 communication for industrial automation
 - **Diagnostics**: Serial output at 115200 baud for debugging and monitoring
 
+### LED Status Indicators
+
+Two LEDs show boot progress and runtime state (active-low, red=GPIO17, green=GPIO5):
+
+| Red | Green | Meaning |
+|-----|-------|---------|
+| fast blink | off | booting (~1 s), before network init |
+| solid | off | no Ethernet link / waiting for DHCP |
+| off | fast blink | Ethernet up, connecting to MQTT |
+| off | solid | online; dips briefly on each MQTT publish |
+| blinking | fast blink | MQTT connecting; battery not answering on Modbus |
+| blinking | solid | online; battery not answering on Modbus |
+
+If Ethernet and Modbus are both down, the solid "no Ethernet" red wins.
+
 
 ### Platform IO Setup
 

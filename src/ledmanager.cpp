@@ -14,7 +14,7 @@
 LEDManager::LEDManager(int redPin, int greenPin, bool activeLow)
     : _redPin(redPin), _greenPin(greenPin), _activeLow(activeLow),
       _initialized(false), _phase(Phase::Boot), _error(false),
-      _blinkOn(false), _blinkLast(0), _greenBlipUntil(0),
+      _blinkOn(true), _blinkLast(0), _greenBlipUntil(0),
       _redOn(false), _greenOn(false) {
     Serial.println("[LED] LEDManager constructor called");
 }
@@ -48,18 +48,18 @@ void LEDManager::update() {
 
     switch (_phase) {
         case Phase::Boot:
-            red = _blink(now, 500);  // 1 s period
+            red = _blink(now, 100);  // 200 ms period
             break;
         case Phase::NetConnecting:
             red = true;
             break;
         case Phase::MqttConnecting:
             green = _blink(now, 100);  // 200 ms period
-            red = _error;
+            red = _error && (now % 500 < 250);
             break;
         case Phase::Online:
             green = !(_greenBlipUntil && (long)(now - _greenBlipUntil) < 0);
-            red = _error;
+            red = _error && (now % 500 < 250);
             break;
     }
 

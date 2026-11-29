@@ -33,9 +33,10 @@ All firmware source files are in `src/`:
   Telemetry polls read back regs 42000/42010 to adopt a battery-side force
   mode left over from before a reboot.
 - `ledmanager.cpp` / `ledmanager.h` — `LEDManager`: two active-low LEDs as
-  boot/status indicator: red blinks during boot (~1 s), red solid while
+  boot/status indicator: red fast-blinks for ~1 s during boot, red solid while
   connecting (DHCP/link), green fast-blinks while MQTT connects, green solid
-  when online (dips on each publish); red solid on Modbus/network error
+  when online (dips on each publish); red blinks (500 ms) on Modbus error,
+  red solid on network loss
 - `mqttmanager.cpp` / `mqttmanager.h` — `MQTTManager`: PubSubClient over
   Ethernet/WiFi, publishes `marstek/gateway/<esp-mac>/*` heartbeat and
   `marstek/<batt-mac>/*` telemetry, subscribes to `marstek/<batt-mac>/command`
@@ -64,10 +65,10 @@ The `esp32_wokwi` environment has its own hardcoded build flags for simulation.
 ## How to Compile
 
 There is no project `.venv`; `pio` lives in the global PlatformIO
-environment: `~/.platformio/penv/Scripts/pio` (not on PATH by default —
+environment: `~/.platformio/penv/bin/pio` (not on PATH by default —
 the VS Code / Windsurf PlatformIO extension uses it too).
 
-- Build all environments: `~/.platformio/penv/Scripts/pio run`
+- Build all environments: `~/.platformio/penv/bin/pio run`
 - Build a specific environment: `pio run -e esp32` or `pio run -e esp32_wokwi`
 
 ### Gotcha: pioarduino core version
@@ -92,8 +93,9 @@ error returns.
 - `wokwi/max485-marstek.chip.c` — custom chip emulating the battery's Modbus slave
 - Build chip: `wokwi-cli chip compile wokwi/max485-marstek.chip.c`
 - Run: `pio run -e esp32_wokwi` then `wokwi-cli wokwi`
-- In simulation there is no Ethernet, so the firmware falls back to WiFi
-  ("Wokwi-GUEST", channel 6)
+- The `esp32_wokwi` env defines `WOKWI_SIMULATION`; in simulation there is no
+  Ethernet, so the firmware falls back to WiFi ("Wokwi-GUEST", channel 6).
+  The `esp32` env has no WiFi code path; it waits for the Ethernet link.
 
 ## Key Technical Details
 

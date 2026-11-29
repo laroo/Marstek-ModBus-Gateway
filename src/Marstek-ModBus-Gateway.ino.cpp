@@ -72,8 +72,6 @@ auto mainTimer = timer_create_default();
 // ============================================================================
 // WARNING: This function is called from a separate FreeRTOS task (thread)!
 void onNetworkEvent(arduino_event_id_t event, arduino_event_info_t info) {
-  Serial.printf("[Network-event] event: %d\n", event);
-
   switch (event) {
     case ARDUINO_EVENT_ETH_START:
       Serial.println("[ETH] Ethernet started");
@@ -132,6 +130,7 @@ void onNetworkEvent(arduino_event_id_t event, arduino_event_info_t info) {
       }
       break;
     default:
+      Serial.printf("[NETWORK] Unhandled event: %d\n", event);
       break;
   }
 }
@@ -203,12 +202,12 @@ void setup() {
     ledManager->setPhase(LEDManager::Phase::NetConnecting);
   }
 
-  Serial.println("Initialize Ethernet with DHCP:");
+  Serial.println("[ETH] Initialize Ethernet with DHCP");
   if (Ethernet.begin()) {
-    Serial.print("  DHCP assigned IP ");
+    Serial.print("[ETH] DHCP assigned IP ");
     Serial.println(Ethernet.localIP());
   } else {
-    Serial.println("Failed to configure Ethernet using DHCP");
+    Serial.println("[ETH] Failed to configure Ethernet using DHCP");
   }
 
   // Check for Ethernet hardware present
@@ -216,7 +215,7 @@ void setup() {
     Serial.println("Ethernet hardware was not found.");
   }
   if (Ethernet.linkStatus() == LinkOFF) {
-    Serial.println("Ethernet cable is not connected.");
+    Serial.println("[ETH] Ethernet cable is not connected");
   }
 
   // Initialize MQTT Manager
@@ -254,7 +253,6 @@ void setup() {
   Serial.println("[INIT] System initialization complete");
   Serial.println("[INIT] Commands: charge=<watts>, discharge=<watts>, stop, "
                  "scan[=<first>-<last>], raw=<id>, rxdump[=<ms>], echotest");
-  Serial.println("======================================");
 }
 
 // Timer callback for connection checking
@@ -272,35 +270,29 @@ bool reportConnectionStatusCallback(void *) {
     Serial.println("Connected to Wi-Fi");
   }
   else {
-    Serial.println("Not Connected");
+    Serial.println("[ETH] Not Connected");
   }
   return true; // Repeat the timer
 }
 
 int checkConnection() {
-  // Check if Ethernet is available
-  if (ethClient.connected() && (Ethernet.linkStatus() == LinkON)) {
+  // Ethernet: use it only once the link has a real IP address
+  if (Ethernet.linkStatus() == LinkON &&
+      Ethernet.localIP() != IPAddress(0, 0, 0, 0)) {
+    if (activeClient != &ethClient) {
+      Serial.println("[ETH] Connecting via Ethernet...");
+    }
     activeClient = &ethClient;
     return 1;
   }
-  else if (Ethernet.linkStatus() == LinkON) {
-    // Use Ethernet connection
-    if (!ethClient.connected()) {
-      Serial.println("Connecting via Ethernet...");
-      if (WiFi.status() == WL_CONNECTED) {
-        WiFi.disconnect();
-      }
-      activeClient = &ethClient;
-      return 1;
-    }
-  }
 
+#ifdef WOKWI_SIMULATION
+  // Wi-Fi fallback (Wokwi simulation has no Ethernet)
   if (WiFi.status() == WL_CONNECTED) {
     activeClient = &wifiClient;
     return 2;
   }
 
-  // Use Wi-Fi connection (Wokwi simulation has no Ethernet)
   WiFi.begin("Wokwi-GUEST", "", 6);
   Serial.println("Connecting via Wi-Fi...");
   for (int i = 0; i < 50; i++) {
@@ -319,6 +311,11 @@ int checkConnection() {
   }
 
   Serial.println("Wi-Fi not Connected");
+#else
+  if (connectionStatus != 0) {
+    Serial.println("Ethernet link down; waiting for Ethernet...");
+  }
+#endif
   activeClient = nullptr;
   return 0;
 }
