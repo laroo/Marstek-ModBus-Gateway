@@ -1,5 +1,11 @@
 #pragma once
 
+// Gateway firmware version, published in <root>/gateway/<esp-mac>/info.
+// Bump on every release that gets flashed.
+#ifndef GATEWAY_VERSION
+#define GATEWAY_VERSION "1.0"
+#endif
+
 // Stringify helper macros
 #define STRINGIFY(x) #x
 #define TOSTRING(x) STRINGIFY(x)

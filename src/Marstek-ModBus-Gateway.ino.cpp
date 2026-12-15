@@ -153,7 +153,7 @@ void setup() {
   Serial.begin(115200);
   delay(100); // Allow serial to initialize
 
-  Serial.println("[INIT] Marstek ModBus Gateway starting...");
+  Serial.println("[INIT] Marstek ModBus Gateway v" GATEWAY_VERSION " starting...");
   Serial.print("[INIT] Free heap: ");
   Serial.print(ESP.getFreeHeap());
   Serial.println(" bytes");
