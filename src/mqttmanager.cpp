@@ -259,6 +259,17 @@ bool MQTTManager::publishStatus() {
         snprintf(buf, sizeof(buf), "%.2f", t.acFrequency);
         _publishBattery("ac/frequency", buf);
 
+        if (t.limitsValid) {
+            snprintf(buf, sizeof(buf), "%.1f", t.chargeCutoffSoc);
+            _publishBattery("battery/charge_cutoff_soc", buf);
+            snprintf(buf, sizeof(buf), "%.1f", t.dischargeCutoffSoc);
+            _publishBattery("battery/discharge_cutoff_soc", buf);
+            snprintf(buf, sizeof(buf), "%u", t.maxChargePower);
+            _publishBattery("battery/max_charge_power", buf);
+            snprintf(buf, sizeof(buf), "%u", t.maxDischargePower);
+            _publishBattery("battery/max_discharge_power", buf);
+        }
+
         snprintf(buf, sizeof(buf), "%.2f", t.softwareVersion / 100.0f);
         _publishBattery("software_version", buf);
         snprintf(buf, sizeof(buf), "%u", t.firmwareVersion);
