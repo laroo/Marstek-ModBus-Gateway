@@ -22,6 +22,7 @@ static constexpr uint16_t REG_RS485_CONTROL     = 0xA410; // 42000: RS485 contro
 static constexpr uint16_t REG_FORCE_MODE        = 0xA41A; // 42010: forcible charge/discharge
 static constexpr uint16_t REG_CHARGE_POWER      = 0xA424; // 42020: forcible charge power (W)
 static constexpr uint16_t REG_DISCHARGE_POWER   = 0xA425; // 42021: forcible discharge power (W)
+static constexpr uint16_t REG_LIMITS_BASE       = 0xABE0; // 44000..44003: charge/discharge cutoff SoC, max power
 
 static constexpr uint16_t CTRL_MODE_ENABLE      = 0x55AA;
 static constexpr uint16_t CTRL_MODE_DISABLE     = 0x55BB;
@@ -437,6 +438,20 @@ void Marstek::_pollTelemetry() {
     } else {
         Serial.printf("[MARSTEK] AC read error: 0x%02X\n", result);
         ok = false;
+    }
+
+    // Battery-side limits (44000..44003): cutoff SoC (0.1 %), max power (W).
+    // Optional: a failed read leaves them unpublished, not the battery unhealthy.
+    result = _node.readHoldingRegisters(REG_LIMITS_BASE, 4);
+    if (result == _node.ku8MBSuccess) {
+        _telemetry.chargeCutoffSoc = _node.getResponseBuffer(0) / 10.0f;
+        _telemetry.dischargeCutoffSoc = _node.getResponseBuffer(1) / 10.0f;
+        _telemetry.maxChargePower = _node.getResponseBuffer(2);
+        _telemetry.maxDischargePower = _node.getResponseBuffer(3);
+        _telemetry.limitsValid = true;
+    } else {
+        Serial.printf("[MARSTEK] Limits read error: 0x%02X\n", result);
+        _telemetry.limitsValid = false;
     }
 
     _syncControlMode();

@@ -49,6 +49,11 @@ struct MarstekTelemetry {
     uint16_t softwareVersion = 0;       //     (30400, u16, 0.01)
     uint16_t firmwareVersion = 0;       //     (30401, u16)
     char mac[13] = {0};                 //     (30402, char[12])
+    float chargeCutoffSoc = 0.0f;       // %   (44000, u16, 0.1 %)
+    float dischargeCutoffSoc = 0.0f;    // %   (44001, u16, 0.1 %)
+    uint16_t maxChargePower = 0;        // W   (44002, u16)
+    uint16_t maxDischargePower = 0;     // W   (44003, u16)
+    bool limitsValid = false;           // true once 44000..44003 were read
     unsigned long lastUpdateMs = 0;     // millis() of last successful poll
     bool valid = false;                 // true after first successful poll
 };
