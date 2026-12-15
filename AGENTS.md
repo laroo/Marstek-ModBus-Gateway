@@ -42,7 +42,9 @@ All firmware source files are in `src/`:
   `marstek/<batt-mac>/*` telemetry, subscribes to `marstek/<batt-mac>/command`
 - `webmanager.cpp` / `webmanager.h` — HTTP dashboard (`/`, `/status` JSON,
   `/charge`, `/discharge`, `/stop`) + ElegantOTA
-- `config.h` — compile-time configuration (MQTT, OTA) via build flags
+- `config.h` — compile-time configuration (MQTT, OTA) via build flags;
+  `GATEWAY_VERSION` (published in `gateway/<esp-mac>/info`) — bump it
+  with every firmware change
 - `Marstek-ModBus-Gateway.ino.cpp.old` — original gate-controller sketch,
   kept for reference only (not compiled)
 

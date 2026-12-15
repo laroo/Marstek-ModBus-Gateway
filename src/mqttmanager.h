@@ -135,6 +135,7 @@ private:
     void _logCommandReceived(const String& command);
     bool _publishGateway(const char* subTopic, const char* payload, bool retained = false);
     bool _publishBattery(const char* subTopic, const char* payload, bool retained = false);
+    void _publishInfo();
     void _ensureBatterySubscription(const char* batteryMac);
 
     // Static instance pointer for callback handling

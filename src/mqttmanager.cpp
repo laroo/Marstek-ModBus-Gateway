@@ -7,6 +7,7 @@
 
 #include "Arduino.h"
 #include "mqttmanager.h"
+#include "config.h"
 #include <ETH.h>
 
 // Static instance pointer for callback handling
@@ -174,12 +175,7 @@ bool MQTTManager::connect() {
 
         _mqttClient->publish(willTopic, "online", true);
 
-        // Retained gateway identity so consumers can map gateway <-> battery
-        char info[160];
-        snprintf(info, sizeof(info),
-                 "{\"client_id\":\"%s\",\"gateway_id\":\"%s\",\"battery_mac\":\"%s\"}",
-                 _clientId, _gatewayId, _batteryMac);
-        _publishGateway("info", info, true);
+        _publishInfo();
 
         // Re-subscribe to the battery command topic if already discovered
         if (_batteryMac[0] != '\0') {
@@ -336,18 +332,23 @@ bool MQTTManager::_publishBattery(const char* subTopic, const char* payload, boo
     return _mqttClient->publish(topic, payload, retained);
 }
 
+// Retained gateway identity so consumers can map gateway <-> battery
+void MQTTManager::_publishInfo() {
+    char info[192];
+    snprintf(info, sizeof(info),
+             "{\"client_id\":\"%s\",\"gateway_id\":\"%s\",\"battery_mac\":\"%s\","
+             "\"firmware_version\":\"%s\"}",
+             _clientId, _gatewayId, _batteryMac, GATEWAY_VERSION);
+    _publishGateway("info", info, true);
+}
+
 void MQTTManager::_ensureBatterySubscription(const char* batteryMac) {
     if (strcmp(_batteryMac, batteryMac) != 0) {
         strncpy(_batteryMac, batteryMac, sizeof(_batteryMac) - 1);
         _batteryMac[sizeof(_batteryMac) - 1] = '\0';
         _batteryCmdSubscribed = false;
 
-        // Refresh the retained identity record with the learned battery MAC
-        char info[160];
-        snprintf(info, sizeof(info),
-                 "{\"client_id\":\"%s\",\"gateway_id\":\"%s\",\"battery_mac\":\"%s\"}",
-                 _clientId, _gatewayId, _batteryMac);
-        _publishGateway("info", info, true);
+        _publishInfo();  // refresh with the learned battery MAC
     }
 
     if (_batteryCmdSubscribed || !_mqttClient->connected()) {
