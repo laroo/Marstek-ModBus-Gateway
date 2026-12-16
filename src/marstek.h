@@ -172,6 +172,9 @@ public:
 
 private:
     static constexpr uint8_t MAX_CONSECUTIVE_ERRORS = 5;
+    // A single failed read/write is common on the bus; only report unhealthy
+    // after this many consecutive failures.
+    static constexpr uint8_t UNHEALTHY_AFTER_ERRORS = 3;
     static constexpr unsigned long OFFLINE_RETRY_MS = 30000;
 
     ModbusMaster _node;
