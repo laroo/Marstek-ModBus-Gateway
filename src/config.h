@@ -3,7 +3,7 @@
 // Gateway firmware version, published in <root>/gateway/<esp-mac>/info.
 // Bump on every release that gets flashed.
 #ifndef GATEWAY_VERSION
-#define GATEWAY_VERSION "1.0"
+#define GATEWAY_VERSION "1.1"
 #endif
 
 // Stringify helper macros

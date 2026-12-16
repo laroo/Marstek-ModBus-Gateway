@@ -468,7 +468,7 @@ void Marstek::_pollTelemetry() {
                            " (probe every 30 s)");
         }
     }
-    _healthy = ok;
+    _healthy = _consecutiveErrors < UNHEALTHY_AFTER_ERRORS;
 }
 
 void Marstek::_checkWatchdog(unsigned long now) {
@@ -551,7 +551,6 @@ bool Marstek::_writeRegister(uint16_t address, uint16_t value) {
     if (result != _node.ku8MBSuccess) {
         Serial.printf("[MARSTEK] Write 0x%04X = 0x%04X failed: 0x%02X\n",
                       address, value, result);
-        _healthy = false;
         return false;
     }
     return true;
