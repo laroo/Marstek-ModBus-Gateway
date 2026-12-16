@@ -551,8 +551,6 @@ bool Marstek::_writeRegister(uint16_t address, uint16_t value) {
     if (result != _node.ku8MBSuccess) {
         Serial.printf("[MARSTEK] Write 0x%04X = 0x%04X failed: 0x%02X\n",
                       address, value, result);
-        if (_consecutiveErrors < 255) _consecutiveErrors++;
-        _healthy = _consecutiveErrors < UNHEALTHY_AFTER_ERRORS;
         return false;
     }
     return true;
